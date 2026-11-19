@@ -1,6 +1,6 @@
-from music21 import pitch, roman
+from music21 import pitch, roman, key
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterator, Iterable
 import copy
 import itertools
 
@@ -48,6 +48,7 @@ class RNInfo:
     bass: pitch.Pitch
     pitches: tuple[pitch.Pitch, ...]
     required: frozenset[str]
+    no_double: frozenset[str]
 
     @classmethod
     def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
@@ -56,21 +57,34 @@ class RNInfo:
         if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or rn.isDominantSeventh() or rn.isSeventhOfType([0,4,7,11])):
             if rn.fifth is not None:
                 required.remove(rn.fifth.name) # type: ignore
-                print("removing 5th req")
-        return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required))
+
+        no_double: set[str] = set()
+        # avoid doubling leading tone (or temporary leading tone in applied chord)
+        if not isinstance(rn.key, key.Key):
+            raise ValueError("Roman numeral does not have a key.")
+        rn_key = rn.key if rn.secondaryRomanNumeralKey is None else rn.secondaryRomanNumeralKey
+        lt = rn_key.getLeadingTone() 
+        if lt is None:
+            raise ValueError("Key of roman numeral does not have a leading tone.")
+        no_double.add(lt.name)
+
+        # avoid doubling pitches outside the key
+        no_double |= _pitch_name_set(rn.pitches) - _pitch_name_set(rn.key.pitches)
+        
+        return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
     def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
         present_names = _pitch_name_set((*upper_pitches, self.bass))
         return all(p in present_names for p in self.required)
 
-def _pitch_name_set(pitches: Iterable[pitch.Pitch]):
+def _pitch_name_set(pitches: Iterable[pitch.Pitch]) -> set[str]:
     return {p.name for p in pitches}
 
-def _doublings_valid(rn: roman.RomanNumeral, pitches: tuple[pitch.Pitch, ...]) -> bool:
-    """Return True if the upper voices double appropriate pitches, False otherwise. Only considers leading 
+def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
+    """Return True if the pitches have appropriate doubling, False otherwise. Only considers leading 
     tones and altered pitches since other doubling rules have exceptions and are not implemented here."""
-    
-    return True
+    pitch_names = [p.name for p in (*pitches, info.bass)]
+    return all(pitch_names.count(p) < 2 for p in info.no_double)
 
 def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
     info = RNInfo.from_rn(rn)
