@@ -1,7 +1,8 @@
-from music21 import pitch
+from music21 import pitch, roman
 from dataclasses import dataclass
 from typing import Iterator
 import copy
+import itertools
 
 VOICES = ("soprano", "alto", "tenor", "bass")
 
@@ -11,6 +12,9 @@ class Voicing:
     alto: pitch.Pitch
     tenor: pitch.Pitch
     bass: pitch.Pitch
+
+    def is_ordered(self) -> bool:
+        return self.soprano >= self.alto >= self.tenor >= self.bass
 
     def __iter__(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor, self.bass))
@@ -29,7 +33,22 @@ class VocalRange:
                 pitches.append(p2)
         return pitches
 
-soprano_range = VocalRange("D4","A5")
-alto_range = VocalRange("A3","C5")
-tenor_range = VocalRange("C3","G4")
-bass_range = VocalRange("E2","C4")
+_soprano_range = VocalRange("C4","G5")
+_alto_range = VocalRange("G3","C5")
+_tenor_range = VocalRange("C3","G4")
+_bass_range = VocalRange("E2","C4")
+
+
+def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
+    pitches = list(rn.pitches)
+    bass_pitch = rn.bass()
+    pitches.remove(bass_pitch)
+
+    upper_ranges = (_soprano_range, _alto_range, _tenor_range)
+    for ordered_pitches in itertools.permutations(pitches):
+        upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, ordered_pitches))
+        bass_options = _bass_range.adjust_octave(bass_pitch)
+        candidates = (Voicing(*args) for args in itertools.product(*upper_options, bass_options)) 
+        for v in candidates:
+            if v.is_ordered():
+                yield v
