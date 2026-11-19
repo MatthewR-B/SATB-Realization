@@ -60,10 +60,13 @@ class RNInfo:
         return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required))
 
     def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
-        present_names = {p.name for p in (*upper_pitches, self.bass)}
+        present_names = _pitch_name_set((*upper_pitches, self.bass))
         return all(p in present_names for p in self.required)
 
-def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
+def _pitch_name_set(pitches: Iterable[pitch.Pitch]):
+    return {p.name for p in pitches}
+
+def _doublings_valid(rn: roman.RomanNumeral, pitches: tuple[pitch.Pitch, ...]) -> bool:
     """Return True if the upper voices double appropriate pitches, False otherwise. Only considers leading 
     tones and altered pitches since other doubling rules have exceptions and are not implemented here."""
     
