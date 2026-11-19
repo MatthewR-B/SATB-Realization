@@ -50,8 +50,8 @@ class SATBRealization():
             first.insert(0, copy.deepcopy(self.time_signature))
             first.insert(0, copy.deepcopy(self.key_signature))
             first.insert(0, cl)
+            last.rightBarline = "final"
             staff.makeAccidentals(inPlace=True)
-            first.rightBarline = "final"
 
         display_score = stream.Score()
         display_score.insert(0, upper)
