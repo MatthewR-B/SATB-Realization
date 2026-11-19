@@ -1,19 +1,7 @@
 from music21 import stream, meter, note, clef, layout, key, pitch, duration
+from voicing import Voicing
+from typing import Iterable
 import copy
-from typing import Iterable, Iterator
-from dataclasses import dataclass
-
-VOICES = ("soprano", "alto", "tenor", "bass")
-
-@dataclass
-class Voicing:
-    soprano: pitch.Pitch
-    alto: pitch.Pitch
-    tenor: pitch.Pitch
-    bass: pitch.Pitch
-
-    def __iter__(self) -> Iterator[pitch.Pitch]:
-        return iter((self.soprano, self.alto, self.tenor, self.bass))
 
 class SATBRealization():
     def __init__(self, ts: str, ks: str):
