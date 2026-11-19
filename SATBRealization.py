@@ -4,15 +4,16 @@ from typing import Iterable
 import copy
 
 class SATBRealization():
-    def __init__(self, ts: str, ks: str):
+    def __init__(self, ts: str, ks: str, r: Iterable[duration.Duration]):
         self.time_signature = meter.TimeSignature(ts)
         self.key_signature = key.Key(ks)
+        self.rhythm = r
         self.chords: list[Voicing] = []
 
     def voice(self, name: str) -> list[pitch.Pitch]:
         return [getattr(v, name) for v in self.chords]
         
-    def to_score(self, rhythm: Iterable[duration.Duration]) -> stream.Score:
+    def to_score(self) -> stream.Score:
         upper = stream.Part()
         lower = stream.Part()
 
@@ -28,7 +29,7 @@ class SATBRealization():
         measure_n = 1
         voices: tuple[stream.Voice, ...] = tuple()
         bar_length = self.time_signature.barDuration.quarterLength
-        for voicing, d in zip(self.chords, rhythm):
+        for voicing, d in zip(self.chords, self.rhythm):
             if not voices or voices[0].highestTime >= bar_length - 1e-9:
                 voices = _add_measure(measure_n)
                 measure_n += 1
