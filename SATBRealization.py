@@ -8,6 +8,8 @@ class SATBRealization():
     def __init__(self, ts: str, ks: str, r: tuple[float, ...]):
         self.time_signature = meter.TimeSignature(ts)
         self.key_signature = key.Key(ks)
+        if sum(r) - self.time_signature.barDuration.quarterLength > 1e-8:
+            raise ValueError("Rhythm pattern must sum to a whole bar.")
         self.rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
         self.chords: list[Voicing] = []
 
@@ -31,7 +33,7 @@ class SATBRealization():
         voices: tuple[stream.Voice, ...] = tuple()
         bar_length = self.time_signature.barDuration.quarterLength
         for voicing, d in zip(self.chords, self.rhythm):
-            if not voices or voices[0].highestTime >= bar_length - 1e-9:
+            if not voices or voices[0].highestTime >= bar_length - 1e-8:
                 voices = _add_measure(measure_n)
                 measure_n += 1
 
