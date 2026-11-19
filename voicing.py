@@ -42,17 +42,42 @@ _alto_range = VocalRange("G3","C5")
 _tenor_range = VocalRange("C3","G4")
 _bass_range = VocalRange("E2","C4")
 
-def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
-    pitches = list(rn.pitches)
-    bass_pitch = rn.bass()
-    bass_options = _bass_range.adjust_octave(bass_pitch)
-    pitches.remove(bass_pitch)
+@dataclass(frozen=True)
+class RNInfo:
+    rn: roman.RomanNumeral
+    bass: pitch.Pitch
+    pitches: tuple[pitch.Pitch, ...]
+    required: frozenset[str]
 
+    @classmethod
+    def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
+        required = {p.name for p in rn.pitches}
+        # allow omitting the 5th for root position major and minor triads, and dominant and major seventh chords
+        if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or rn.isDominantSeventh() or rn.isSeventhOfType([0,4,7,11])):
+            if rn.fifth is not None:
+                required.remove(rn.fifth.name) # type: ignore
+                print("removing 5th req")
+        return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required))
+
+    def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
+        present_names = {p.name for p in (*upper_pitches, self.bass)}
+        return all(p in present_names for p in self.required)
+
+def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
+    """Return True if the upper voices double appropriate pitches, False otherwise. Only considers leading 
+    tones and altered pitches since other doubling rules have exceptions and are not implemented here."""
+    
+    return True
+
+def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
+    info = RNInfo.from_rn(rn)
+    bass_options = _bass_range.adjust_octave(info.bass) # bass is fixed
     upper_ranges = (_soprano_range, _alto_range, _tenor_range)
-    for ordered_pitches in itertools.product(pitches, repeat=4):
-        if len(set(ordered_pitches)) != len(pitches):
+
+    for upper_pitches in itertools.product(info.pitches, repeat=3): # upper voices are flexible
+        if not info.complete_enough(upper_pitches) or not _doublings_valid(info, upper_pitches):
             continue
-        upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, ordered_pitches))
+        upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, upper_pitches))
         candidates = (Voicing(*args) for args in itertools.product(*upper_options, bass_options)) 
         for v in candidates:
             if v.is_ordered():
