@@ -38,16 +38,17 @@ _alto_range = VocalRange("G3","C5")
 _tenor_range = VocalRange("C3","G4")
 _bass_range = VocalRange("E2","C4")
 
-
 def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
     pitches = list(rn.pitches)
     bass_pitch = rn.bass()
+    bass_options = _bass_range.adjust_octave(bass_pitch)
     pitches.remove(bass_pitch)
 
     upper_ranges = (_soprano_range, _alto_range, _tenor_range)
-    for ordered_pitches in itertools.permutations(pitches):
+    for ordered_pitches in itertools.product(pitches, repeat=4):
+        if len(set(ordered_pitches)) != len(pitches):
+            continue
         upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, ordered_pitches))
-        bass_options = _bass_range.adjust_octave(bass_pitch)
         candidates = (Voicing(*args) for args in itertools.product(*upper_options, bass_options)) 
         for v in candidates:
             if v.is_ordered():
