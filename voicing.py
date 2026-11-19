@@ -51,7 +51,7 @@ class RNInfo:
 
     @classmethod
     def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
-        required = {p.name for p in rn.pitches}
+        required = _pitch_name_set(rn.pitches)
         # allow omitting the 5th for root position major and minor triads, and dominant and major seventh chords
         if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or rn.isDominantSeventh() or rn.isSeventhOfType([0,4,7,11])):
             if rn.fifth is not None:
