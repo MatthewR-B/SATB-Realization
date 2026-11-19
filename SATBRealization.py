@@ -1,13 +1,14 @@
 from music21 import stream, meter, note, clef, layout, key, pitch, duration
 from voicing import Voicing
 from typing import Iterable
+import itertools
 import copy
 
 class SATBRealization():
-    def __init__(self, ts: str, ks: str, r: Iterable[duration.Duration]):
+    def __init__(self, ts: str, ks: str, r: tuple[float, ...]):
         self.time_signature = meter.TimeSignature(ts)
         self.key_signature = key.Key(ks)
-        self.rhythm = r
+        self.rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
         self.chords: list[Voicing] = []
 
     def voice(self, name: str) -> list[pitch.Pitch]:
