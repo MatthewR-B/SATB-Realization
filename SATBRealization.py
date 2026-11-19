@@ -1,4 +1,4 @@
-from music21 import stream, meter, note, clef, layout, key, pitch, duration
+from music21 import stream, meter, note, clef, layout, key, pitch, duration, metadata
 from voicing import Voicing
 from typing import Iterable
 import itertools
@@ -60,4 +60,6 @@ class SATBRealization():
         display_score.insert(0, upper)
         display_score.insert(0, lower)
         display_score.insert(0, layout.StaffGroup([upper, lower], symbol="brace"))
+        display_score.insert(0, metadata.Metadata())
+        display_score.metadata.title = "Realization"
         return display_score
