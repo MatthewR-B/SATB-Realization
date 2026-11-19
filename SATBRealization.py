@@ -8,7 +8,8 @@ class SATBRealization():
     def __init__(self, ts: str, ks: str, r: tuple[float, ...]):
         self.time_signature = meter.TimeSignature(ts)
         self.key_signature = key.Key(ks)
-        if sum(r) - self.time_signature.barDuration.quarterLength > 1e-8:
+        self.bar_length = self.time_signature.barDuration.quarterLength
+        if sum(r) - self.bar_length > 1e-8:
             raise ValueError("Rhythm pattern must sum to a whole bar.")
         self.rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
         self.chords: list[Voicing] = []
@@ -30,10 +31,9 @@ class SATBRealization():
             return voices
 
         measure_n = 1
-        voices: tuple[stream.Voice, ...] = tuple()
-        bar_length = self.time_signature.barDuration.quarterLength
+        voices: tuple[stream.Voice, ...] = ()
         for voicing, d in zip(self.chords, self.rhythm):
-            if not voices or voices[0].highestTime >= bar_length - 1e-8:
+            if not voices or voices[0].highestTime >= self.bar_length - 1e-8:
                 voices = _add_measure(measure_n)
                 measure_n += 1
 
@@ -45,14 +45,18 @@ class SATBRealization():
                     n.stemDirection = "down"
                 voices[i].append(n)
 
+        rest_padding = self.bar_length - voices[0].highestTime # type: ignore
         for staff, cl in ((upper, clef.TrebleClef()), (lower, clef.BassClef())):
             first = staff.getElementsByClass(stream.Measure).first()
-            last = staff.getElementsByClass("Measure").last()
+            last = staff.getElementsByClass(stream.Measure).last()
             if first is None or last is None:
                 raise ValueError("Cannot get first and last measures of an empty score.")
             first.insert(0, copy.deepcopy(self.time_signature))
             first.insert(0, copy.deepcopy(self.key_signature))
             first.insert(0, cl)
+            if rest_padding > 1e-8:
+                for voice in last.getElementsByClass(stream.Voice):
+                    voice.append(note.Rest(length=rest_padding))
             last.rightBarline = "final"
             staff.makeAccidentals(inPlace=True)
 
