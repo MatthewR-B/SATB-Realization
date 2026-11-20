@@ -20,6 +20,12 @@ class Voicing:
         midis = (self.soprano.midi, self.alto.midi, self.tenor.midi)
         return midis[0] - midis[1] <= 12 and midis[1] - midis[2] <= 12
 
+    def is_complete(self, rn: roman.RomanNumeral) -> bool:
+        return _pitch_name_set(self) <= _pitch_name_set(rn.pitches)
+
+    def upper(self) -> Iterator[pitch.Pitch]:
+        return iter((self.soprano, self.alto, self.tenor))
+
     def __iter__(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor, self.bass))
 
