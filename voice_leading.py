@@ -8,7 +8,7 @@ class Rule(Enum):
     PARALLEL_FIFTHS = "parallel 5ths"
     PARALLEL_OCTAVES = "parallel octaves"
     PARALLEL_UNISON = "parallel unison"
-    UNEQUAL_FIFTHs = "unequal 5ths" # ???
+    UNEQUAL_FIFTHS = "unequal 5ths" # ???
     VOICE_OVERLAP = "voice overlap"
     MELODIC_TRITONE = "melodic tritone"
     MELODIC_AUGMENTED_SECOND = "melodic augmented second"
