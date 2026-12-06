@@ -14,7 +14,7 @@ class Voicing:
     bass: pitch.Pitch
 
     def is_ordered(self) -> bool:
-        """Return True if there is no voice crossing and the upper voices are an octave or less apart."""
+        """Return True if there is no voice crossing and the upper voices are an octave or less apart, False otherwise."""
         if not self.soprano >= self.alto >= self.tenor >= self.bass:
             return False
         midis = (self.soprano.midi, self.alto.midi, self.tenor.midi)
@@ -23,6 +23,10 @@ class Voicing:
     def is_complete(self, rn: roman.RomanNumeral) -> bool:
         return _pitch_name_set(self) <= _pitch_name_set(rn.pitches)
 
+    def is_independent(self) -> bool:
+        """Return True if all pitches are unique, False otherwise."""
+        return len(set(self)) == 4
+    
     def upper(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor))
 
