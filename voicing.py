@@ -34,6 +34,9 @@ class Voicing:
     def __iter__(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor, self.bass))
 
+    def __str__(self) -> str:
+        return f'Voicing({", ".join(f"{v}={p.nameWithOctave}" for v, p in zip(VOICES, self))})'
+
 class VocalRange:
     def __init__(self, low: str, high: str):
         self.low = pitch.Pitch(low)
