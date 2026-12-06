@@ -4,7 +4,7 @@ from music21 import interval
 from voicing import Voicing, VOICES
 from dataclasses import dataclass
 
-class Rule(Enum):
+class ViolationType(Enum):
     PARALLEL_FIFTHS = "parallel 5ths"
     PARALLEL_OCTAVES = "parallel octaves"
     PARALLEL_UNISON = "parallel unison"
@@ -19,12 +19,13 @@ class Rule(Enum):
 
 @dataclass(frozen=True)
 class Violation:
-    rule: Rule
+    violation_type: ViolationType
     voices: tuple[str, ...]
     voicings: tuple[Voicing, ...]
 
     def __str__(self) -> str:
-        return f"{self.rule.value} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
+        return f"{self.violation_type.value} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
+
 
 def _voice_pairs(current: Voicing, after: Voicing):
     """Yield (upper_name, lower_name, (u1, l1), (u2, l2)) for all 6 voice pairs."""
