@@ -78,9 +78,6 @@ class RNInfo:
             raise ValueError("Key of roman numeral does not have a leading tone.")
         no_double.add(lt.name)
 
-        # avoid doubling pitches outside the key
-        no_double |= _pitch_name_set(rn.pitches) - _pitch_name_set(rn.key.pitches)
-        
         return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
     def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
@@ -91,8 +88,9 @@ def _pitch_name_set(pitches: Iterable[pitch.Pitch]) -> set[str]:
     return {p.name for p in pitches}
 
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
-    """Return True if the pitches have appropriate doubling, False otherwise. Only considers leading 
-    tones and altered pitches since other doubling rules have exceptions and are not implemented here."""
+    """Return True if the pitches have appropriate doubling, False otherwise. Only considers leading
+    tones (including temporary leading tones in applied chords) since other doubling rules have exceptions
+    and are not implemented here."""
     pitch_names = [p.name for p in (*pitches, info.bass)]
     return all(pitch_names.count(p) < 2 for p in info.no_double)
 
