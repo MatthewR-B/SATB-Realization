@@ -24,8 +24,8 @@ class Voicing:
         return _pitch_name_set(self) <= _pitch_name_set(rn.pitches)
 
     def is_independent(self) -> bool:
-        """Return True if all pitches are unique, False otherwise."""
-        return len(set(self)) == 4
+        """Return True if no two voices share the same pitch name and octave, False otherwise."""
+        return len({p.nameWithOctave for p in self}) == 4
     
     def upper(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor))
