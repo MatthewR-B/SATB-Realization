@@ -20,15 +20,16 @@ class Rule(Enum):
 @dataclass(frozen=True)
 class Violation:
     rule: Rule
-    voices: tuple[Voicing, ...]
+    voices: tuple[str, ...]
+    voicings: tuple[Voicing, ...]
 
     def __str__(self) -> str:
-        return f"{self.rule.value}: {'/'.join(map(str, self.voices))}"
+        return f"{self.rule.value} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
 
 def _voice_pairs(current: Voicing, after: Voicing):
     """Yield (upper_name, lower_name, (u1, l1), (u2, l2)) for all 6 voice pairs."""
+    c, a = tuple(current), tuple(after)
     for high, low in itertools.combinations(range(4), 2):
-        c, a = tuple(current), tuple(after)
         yield VOICES[high], VOICES[low], (c[high], c[low]), (a[high], a[low])
 
 def smooth_cost(current: Voicing, after: Voicing) -> float:
