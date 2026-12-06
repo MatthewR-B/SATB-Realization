@@ -64,8 +64,9 @@ class RNInfo:
     @classmethod
     def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
         required = _pitch_name_set(rn.pitches)
-        # allow omitting the 5th for root position major and minor triads, and dominant and major seventh chords
-        if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or rn.isDominantSeventh() or rn.isSeventhOfType([0,4,7,11])):
+        # allow omitting the 5th for root position major and minor triads, and seventh chords other than fully and half diminished
+        omittable_seventh = rn.isSeventh() and not (rn.isDiminishedSeventh() or rn.isHalfDiminishedSeventh())
+        if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or omittable_seventh):
             if rn.fifth is not None:
                 required.remove(rn.fifth.name) # type: ignore
 
@@ -93,11 +94,19 @@ def _pitch_name_set(pitches: Iterable[pitch.Pitch]) -> set[str]:
     return {p.name for p in pitches}
 
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
-    """Return True if the pitches have appropriate doubling, False otherwise. Only considers leading
-    tones (including temporary leading tones in applied chords) since other doubling rules have exceptions
-    and are not implemented here."""
+    """Return True if the pitches have appropriate doubling, False otherwise."""
     pitch_names = [p.name for p in (*pitches, info.bass)]
-    return all(pitch_names.count(p) < 2 for p in info.no_double)
+    if any(pitch_names.count(p) >= 2 for p in info.no_double):
+        return False
+
+    fifth = info.rn.fifth
+    if fifth is not None and fifth.name not in pitch_names:
+        # 5th omitted: only the root may be doubled (or tripled)
+        root = info.rn.root().name
+        if any(pitch_names.count(n) > 1 for n in set(pitch_names) if n != root):
+            return False
+
+    return True
 
 def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
     info = RNInfo.from_rn(rn)
