@@ -21,7 +21,8 @@ class Voicing:
         return midis[0] - midis[1] <= 12 and midis[1] - midis[2] <= 12
 
     def is_complete(self, rn: roman.RomanNumeral) -> bool:
-        return _pitch_name_set(self) <= _pitch_name_set(rn.pitches)
+        """Return True if every chord tone of rn appears in some voice, False otherwise."""
+        return _pitch_name_set(self) >= _pitch_name_set(rn.pitches)
 
     def is_independent(self) -> bool:
         """Return True if no two voices share the same pitch name and octave, False otherwise."""
@@ -77,6 +78,10 @@ class RNInfo:
         if lt is None:
             raise ValueError("Key of roman numeral does not have a leading tone.")
         no_double.add(lt.name)
+
+        # avoid doubling chordal 7ths
+        if rn.seventh is not None:
+            no_double.add(rn.seventh.name)
 
         return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
