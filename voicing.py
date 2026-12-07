@@ -87,17 +87,32 @@ class RNInfo:
 
         return cls(rn, rn.root(), rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
+def _any_others_doubled(pitch_names: list[str], doubled_pitch: pitch.Pitch) -> bool:
+    return any(pitch_names.count(p) > 1 for p in set(pitch_names) if p != doubled_pitch.name)
+
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
     """Return True if the pitches have appropriate doubling, False otherwise."""
+    rn = info.rn
     pitch_names = [p.name for p in (*pitches, info.bass)]
     if any(pitch_names.count(p) >= 2 for p in info.no_double):
         return False
 
-    fifth = info.rn.fifth
+    # if 5th omitted, only double root
+    fifth = rn.fifth
     if fifth is not None and fifth.name not in pitch_names:
-        # 5th omitted: only the root may be doubled (or tripled)
-        root = info.rn.root().name
-        if any(pitch_names.count(n) > 1 for n in set(pitch_names) if n != root):
+        if _any_others_doubled(pitch_names, info.root):
+            return False
+
+    # if bII, only double third
+    if rn.isNeapolitan():
+        assert rn.third
+        if _any_others_doubled(pitch_names, rn.third):
+            return False
+
+    # if It+6, only double tonic
+    if rn.isItalianAugmentedSixth():
+        assert isinstance(rn.key, key.Key)
+        if _any_others_doubled(pitch_names, rn.key.tonic):
             return False
 
     return True
