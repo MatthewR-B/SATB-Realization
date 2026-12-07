@@ -86,10 +86,6 @@ class RNInfo:
 
         return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
-    def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
-        present_names = {p.name for p in (*upper_pitches, self.bass)}
-        return all(p in present_names for p in self.required)
-
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
     """Return True if the pitches have appropriate doubling, False otherwise."""
     pitch_names = [p.name for p in (*pitches, info.bass)]
@@ -111,7 +107,8 @@ def generate_voicings(info: RNInfo) -> list[VoicedRN]:
 
     voicings: list[VoicedRN] = []
     for upper_pitches in itertools.product(info.pitches, repeat=3): # upper voices are flexible
-        if not info.complete_enough(upper_pitches) or not _doublings_valid(info, upper_pitches):
+        present_names = {p.name for p in (*upper_pitches, info.bass)}
+        if not info.required <= present_names or not _doublings_valid(info, upper_pitches):
             continue
         upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, upper_pitches))
         candidates = (Voicing(*args) for args in itertools.product(*upper_options, bass_options)) 
