@@ -6,8 +6,7 @@ from dataclasses import dataclass
 
 class ViolationType(Enum):
     PARALLEL_FIFTHS = "parallel 5ths"
-    PARALLEL_OCTAVES = "parallel octaves"
-    PARALLEL_UNISON = "parallel unison"
+    PARALLEL_OCTAVES = "parallel octaves/unison"
     UNEQUAL_FIFTHS = "unequal 5ths" # ???
     VOICE_OVERLAP = "voice overlap"
     MELODIC_TRITONE = "melodic tritone"
@@ -26,20 +25,37 @@ class Violation:
     def __str__(self) -> str:
         return f"{self.violation_type.value} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
 
-
 def _voice_pairs(current: Voicing, after: Voicing):
     """Yield (upper_name, lower_name, (u1, l1), (u2, l2)) for all 6 voice pairs."""
     c, a = tuple(current), tuple(after)
     for high, low in itertools.combinations(range(4), 2):
         yield VOICES[high], VOICES[low], (c[high], c[low]), (a[high], a[low])
 
+def parallel_perfects(current: Voicing, after: Voicing) -> list[Violation]:
+    """Check if two adjacent voicings violate parallel 5ths/12ths or parallel octaves/unison and return a list of Violations."""
+    violations = []
+    for high, low, (u1, l1), (u2, l2) in _voice_pairs(current, after):
+        if u1 == u2 or l1 == l2:
+            continue
+        i1 = interval.Interval(l1, u1).simpleName # P12 -> P5 and P8 -> P1
+        i2 = interval.Interval(l2, u2).simpleName
+        for i_name, violation_type in zip(("P5","P8"), (ViolationType.PARALLEL_FIFTHS, ViolationType.PARALLEL_OCTAVES)):
+            if i1 == i_name and i2 == i_name:
+                violations.append(Violation(violation_type, (high, low), (current, after)))
+    return violations
+
 def smooth_cost(current: Voicing, after: Voicing) -> float:
     score = 0.0
     for p1, p2 in zip(current.upper(), after.upper()):
         score += max(0, interval.Interval(p1, p2).semitones - 4) 
-    score += max(0, interval.Interval(current.bass, after.bass).semitones - 7)
+    score += max(0, abs(interval.Interval(current.bass, after.bass).semitones - 7))
     
     return score
 
 def doubling_cost(current: Voicing) -> float:
     return 0.0
+
+RULES = [parallel_perfects]
+
+def check_rules(current: Voicing, after: Voicing) -> list[Violation]:
+    return [v for rule in RULES for v in rule(current, after)]
