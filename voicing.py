@@ -15,7 +15,7 @@ class Voicing:
 
     def is_ordered(self) -> bool:
         """Return True if there is no voice crossing and the upper voices are an octave or less apart, False otherwise."""
-        if not self.soprano >= self.alto >= self.tenor >= self.bass:
+        if not self.soprano.midi >= self.alto.midi >= self.tenor.midi >= self.bass.midi:
             return False
         midis = (self.soprano.midi, self.alto.midi, self.tenor.midi)
         return midis[0] - midis[1] <= 12 and midis[1] - midis[2] <= 12
@@ -44,7 +44,7 @@ class VocalRange:
         for o in range(2,7):
             p2 = copy.deepcopy(p)
             p2.octave = o
-            if self.low <= p2 <= self.high:
+            if self.low.midi <= p2.midi <= self.high.midi:
                 pitches.append(p2)
         return pitches
 
