@@ -55,7 +55,9 @@ def smooth_cost(current: Voicing, after: Voicing) -> float:
 def doubling_cost(current: Voicing) -> float:
     return 0.0
 
-RULES = [parallel_perfects]
+type Rule = Callable[[Voicing, Voicing], list[Violation]]
+
+RULES: list[Rule] = [parallel_perfects]
 
 def check_rules(current: Voicing, after: Voicing) -> list[Violation]:
     return [v for rule in RULES for v in rule(current, after)]
