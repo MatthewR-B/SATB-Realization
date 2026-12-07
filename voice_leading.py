@@ -1,5 +1,4 @@
 import itertools
-from enum import Enum
 from music21 import interval
 from voicing import VOICES, Voicing, VoicedRN
 from dataclasses import dataclass
@@ -57,17 +56,53 @@ def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
             violations.append(Violation("melodic augmented 2nd", (voice,), (v1, v2)))
     return violations
 
+def doubling_cost(rn: VoicedRN) -> float:
+    cost = 0.0
+    numer = rn.info.rn
+    voicing = rn.voicing
+    pitches = [p.name for p in voicing]
+    doubled = {p for p in pitches if pitches.count(p) > 1}
+    if len(doubled) == 0: # no doubling, such as in a 7th chord
+        return 0.0
+    if len(doubled) > 1: # penalize doubling more than one pitch
+        return 10.0
+    doubled_name = doubled.pop()
+
+    # in root position major and minor triads, prefer to double the root, then the fifth, then the third
+    if (numer.isMajorTriad() or numer.isMinorTriad()) and numer.inversion() == 0:
+        if doubled_name == numer.third.name: # type: ignore
+            cost += 2.0
+        elif doubled_name == numer.fifth.name: # type: ignore
+            cost += 1.0
+    # in first inversion diminished triads, prefer to double the third
+    elif numer.isDiminishedTriad() and numer.inversion() == 1:
+        if doubled_name != numer.third.name: # type: ignore
+            cost += 1.0
+    return cost
+
 def smooth_cost(rn1: VoicedRN, rn2: VoicedRN) -> float:
     v1, v2 = rn1.voicing, rn2.voicing
-    score = 0.0
+    cost = 0.0
     for p1, p2 in zip(v1.upper(), v2.upper()):
-        score += max(0, abs(interval.Interval(p1, p2).semitones) - 4) 
-    score += max(0, abs(interval.Interval(v1.bass, v2.bass).semitones) - 7)
-    
-    return score
+        i = interval.Interval(p1, p2)
+        diatonic = i.generic.undirected
+        if diatonic == 1 and i.semitones != 0: # 1.0 for augmented/diminished unison
+            cost += 1.0
+        else:
+            cost += float((diatonic - 1)**2) # 1.0 for step, 4.0 for third, 9.0 for fourth etc. 
+    cost += max(0.0, interval.Interval(v1.bass, v2.bass).generic.undirected - 5.0)
+    return cost
 
-def doubling_cost(rn: VoicedRN) -> float:
-    return 0.0
+def extra_cost(rn: VoicedRN) -> float:
+    cost = 0.0
+    # prefer not doubling in same octave
+    if len({p.nameWithOctave for p in rn.voicing}) != 4:
+        cost += 0.5
+
+    # prefer complete chords
+    if {p.name for p in rn.voicing} < {p.name for p in rn.info.rn.pitches}:
+        cost += 2.5
+    return cost
 
 type Rule = Callable[[VoicedRN, VoicedRN], list[Violation]]
 RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance]
