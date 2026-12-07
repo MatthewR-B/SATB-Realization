@@ -1,11 +1,11 @@
 from music21 import roman, key
-from SATBRealization import *
-from voicing import *
-from voice_leading import *
+from score import to_score
+from voicing import generate_voicings
+from voice_leading import Voicing, check_rules, doubling_cost, smooth_cost
 
 key_str = "FM"
-# progression = ["I","vi","V7/V","V","I","iv","V7","I"]
-progression = ["I","ii","bIII","I","V7","I"]
+progression = ["I","vi","V7/V","V","I","iv","V7","I"]
+# progression = ["I","ii","bIII","I","V7","I"]
 
 def realize(progression: list[str], key_str: str) -> list[Voicing] | None:
     k = key.Key(key_str)
@@ -42,5 +42,5 @@ if __name__ == "__main__":
     if voicings is None:
         print("Could not find valid realization")
     else:
-        satb = SATBRealization("4/4", key_str, (2,2), voicings)
-        satb.to_score().show("musicxml")
+        score = to_score(voicings, "4/4", key_str, (2,2))
+        score.show("musicxml")

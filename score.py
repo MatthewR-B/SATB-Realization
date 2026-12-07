@@ -1,0 +1,64 @@
+from music21 import stream, meter, note, clef, layout, key, duration, metadata
+from voicing import Voicing
+import itertools
+import copy
+
+def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tuple[stream.Voice, ...]:
+    voices = tuple(stream.Voice(id=str(i + 1)) for i in range(4))
+    for staff, vs in ((upper, voices[:2]), (lower, voices[2:])):
+        new_measure = stream.Measure(number=measure_n)
+        for v in vs:
+            new_measure.insert(0,v) 
+        staff.append(new_measure)
+    return voices
+
+def to_score(voicings: list[Voicing], ts: str, ks: str, r: tuple[float, ...]) -> stream.Score:
+    if not voicings:
+        raise ValueError("No voicings provided")
+    time_signature = meter.TimeSignature(ts)
+    key_signature = key.Key(ks)
+    bar_length = time_signature.barDuration.quarterLength
+    if abs(sum(r) - bar_length) > 1e-8:
+        raise ValueError("Rhythm pattern must sum to a whole bar.")
+    rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
+
+    upper = stream.Part()
+    lower = stream.Part()
+
+    measure_n = 1
+    voices: tuple[stream.Voice, ...] = ()
+    for voicing, d in zip(voicings, rhythm):
+        if not voices or voices[0].highestTime >= bar_length - 1e-8:
+            voices = _add_measure(measure_n, upper, lower)
+            measure_n += 1
+
+        for i, p in enumerate(voicing):
+            n = note.Note(pitch = copy.deepcopy(p), duration = copy.deepcopy(d))
+            if i % 2 == 0:
+                n.stemDirection = "up"
+            else:
+                n.stemDirection = "down"
+            voices[i].append(n)
+
+    rest_padding = bar_length - voices[0].highestTime # type: ignore
+    for staff, cl in ((upper, clef.TrebleClef()), (lower, clef.BassClef())):
+        first = staff.getElementsByClass(stream.Measure).first()
+        last = staff.getElementsByClass(stream.Measure).last()
+        if first is None or last is None:
+            raise ValueError("Cannot get first and last measures of an empty score.")
+        first.insert(0, copy.deepcopy(time_signature))
+        first.insert(0, copy.deepcopy(key_signature))
+        first.insert(0, cl)
+        if rest_padding > 1e-8:
+            for voice in last.getElementsByClass(stream.Voice):
+                voice.append(note.Rest(length=rest_padding))
+        last.rightBarline = "final"
+        staff.makeAccidentals(inPlace=True)
+
+    display_score = stream.Score()
+    display_score.insert(0, upper)
+    display_score.insert(0, lower)
+    display_score.insert(0, layout.StaffGroup([upper, lower], symbol="brace"))
+    display_score.insert(0, metadata.Metadata())
+    display_score.metadata.title = "Realization"
+    return display_score
