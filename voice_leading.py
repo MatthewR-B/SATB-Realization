@@ -32,7 +32,7 @@ def _voice_pairs(current: Voicing, after: Voicing):
     for high, low in itertools.combinations(range(4), 2):
         yield VOICES[high], VOICES[low], (c[high], c[low]), (a[high], a[low])
 
-_PARALLEL_VIOLATIONS = {"P5": ViolationType.PARALLEL_FIFTHS, "P8": ViolationType.PARALLEL_OCTAVES}
+_PARALLEL_VIOLATIONS = {"P5": ViolationType.PARALLEL_FIFTHS, "P1": ViolationType.PARALLEL_OCTAVES}
 
 def parallel_perfects(current: Voicing, after: Voicing) -> list[Violation]:
     """Check if two adjacent voicings violate parallel 5ths/12ths or parallel octaves/unison and return a list of Violations."""
