@@ -19,14 +19,6 @@ class Voicing:
             return False
         midis = (self.soprano.midi, self.alto.midi, self.tenor.midi)
         return midis[0] - midis[1] <= 12 and midis[1] - midis[2] <= 12
-
-    def is_complete(self, rn: roman.RomanNumeral) -> bool:
-        """Return True if every chord tone of rn appears in some voice, False otherwise."""
-        return _pitch_name_set(self) >= _pitch_name_set(rn.pitches)
-
-    def is_independent(self) -> bool:
-        """Return True if no two voices share the same pitch name and octave, False otherwise."""
-        return len({p.nameWithOctave for p in self}) == 4
     
     def upper(self) -> Iterator[pitch.Pitch]:
         return iter((self.soprano, self.alto, self.tenor))
