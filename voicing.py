@@ -56,6 +56,7 @@ _bass_range = VocalRange("E2","C4")
 @dataclass(frozen=True)
 class RNInfo:
     rn: roman.RomanNumeral
+    root: pitch.Pitch
     bass: pitch.Pitch
     pitches: tuple[pitch.Pitch, ...]
     required: frozenset[str]
@@ -84,7 +85,7 @@ class RNInfo:
         if rn.seventh is not None:
             no_double.add(rn.seventh.name)
 
-        return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
+        return cls(rn, rn.root(), rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
     """Return True if the pitches have appropriate doubling, False otherwise."""
