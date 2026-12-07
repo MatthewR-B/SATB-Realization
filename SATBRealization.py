@@ -1,21 +1,20 @@
 from music21 import stream, meter, note, clef, layout, key, pitch, duration, metadata
 from voicing import Voicing
-from typing import Iterable
 import itertools
 import copy
 
 class SATBRealization():
-    def __init__(self, ts: str, ks: str, r: tuple[float, ...]):
+    def __init__(self, ts: str, ks: str, r: tuple[float, ...], v: list[Voicing]):
         self.time_signature = meter.TimeSignature(ts)
         self.key_signature = key.Key(ks)
         self.bar_length = self.time_signature.barDuration.quarterLength
         if sum(r) - self.bar_length > 1e-8:
             raise ValueError("Rhythm pattern must sum to a whole bar.")
         self.rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
-        self.chords: list[Voicing] = []
+        self.voicings: list[Voicing] = v
 
     def voice(self, name: str) -> list[pitch.Pitch]:
-        return [getattr(v, name) for v in self.chords]
+        return [getattr(v, name) for v in self.voicings]
         
     def to_score(self) -> stream.Score:
         upper = stream.Part()
@@ -32,7 +31,7 @@ class SATBRealization():
 
         measure_n = 1
         voices: tuple[stream.Voice, ...] = ()
-        for voicing, d in zip(self.chords, self.rhythm):
+        for voicing, d in zip(self.voicings, self.rhythm):
             if not voices or voices[0].highestTime >= self.bar_length - 1e-8:
                 voices = _add_measure(measure_n)
                 measure_n += 1
