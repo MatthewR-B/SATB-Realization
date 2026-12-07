@@ -71,13 +71,13 @@ def doubling_cost(rn: VoicedRN) -> float:
     # in root position major and minor triads, prefer to double the root, then the fifth, then the third
     if (numer.isMajorTriad() or numer.isMinorTriad()) and numer.inversion() == 0:
         if doubled_name == numer.third.name: # type: ignore
-            cost += 2.0
+            cost += 5.5
         elif doubled_name == numer.fifth.name: # type: ignore
-            cost += 1.0
+            cost += 1.5
     # in first inversion diminished triads, prefer to double the third
     elif numer.isDiminishedTriad() and numer.inversion() == 1:
         if doubled_name != numer.third.name: # type: ignore
-            cost += 1.0
+            cost += 2.5
     return cost
 
 def smooth_cost(rn1: VoicedRN, rn2: VoicedRN) -> float:
@@ -109,3 +109,9 @@ RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance]
 
 def check_rules(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     return [viol for rule in RULES for viol in rule(rn1, rn2)]
+
+def total_cost(prev: VoicedRN | None, curr: VoicedRN) -> float:
+    cost = doubling_cost(curr) + extra_cost(curr)
+    if prev is not None:
+        cost += smooth_cost(prev, curr)
+    return cost
