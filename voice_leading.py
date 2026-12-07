@@ -3,6 +3,7 @@ from enum import Enum
 from music21 import interval
 from voicing import Voicing, VOICES
 from dataclasses import dataclass
+from typing import Callable
 
 class ViolationType(Enum):
     PARALLEL_FIFTHS = "parallel 5ths"
