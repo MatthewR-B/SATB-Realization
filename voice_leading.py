@@ -53,6 +53,16 @@ def voice_overlap(current: Voicing, after: Voicing) -> list[Violation]:
             violations.append(Violation(ViolationType.VOICE_OVERLAP, (high, low), (current, after)))
     return violations
 
+_MELODIC_VIOLATIONS = {"A4": ViolationType.MELODIC_TRITONE, "D5": ViolationType.MELODIC_TRITONE, "A2": ViolationType.MELODIC_AUGMENTED_SECOND}
+
+def melodic_dissonance(current: Voicing, after: Voicing) -> list[Violation]:
+    violations = []
+    for voice, p1, p2 in zip(VOICES, current.upper(), after.upper()):
+        i = interval.Interval(p1, p2).simpleName
+        if i in _MELODIC_VIOLATIONS:
+            violations.append(Violation(_MELODIC_VIOLATIONS[i], (voice,), (current, after)))
+    return violations
+
 def smooth_cost(current: Voicing, after: Voicing) -> float:
     score = 0.0
     for p1, p2 in zip(current.upper(), after.upper()):
@@ -66,7 +76,7 @@ def doubling_cost(current: Voicing) -> float:
 
 type Rule = Callable[[Voicing, Voicing], list[Violation]]
 
-RULES: list[Rule] = [parallel_perfects, voice_overlap]
+RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance]
 
 def check_rules(current: Voicing, after: Voicing) -> list[Violation]:
     return [v for rule in RULES for v in rule(current, after)]
