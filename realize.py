@@ -1,15 +1,17 @@
 from music21 import key, roman
-from voicing import Voicing, generate_voicings
+from voicing import Voicing, RNInfo, VoicedRN, generate_voicings
 from voice_leading import check_rules, doubling_cost, smooth_cost
 
 def realize(progression: list[str], key_str: str) -> list[Voicing] | None:
     k = key.Key(key_str)
-    initial_candidates = [generate_voicings(roman.RomanNumeral(rn_str, k)) for rn_str in progression]
+    infos = [RNInfo.from_rn(roman.RomanNumeral(rn_str, k)) for rn_str in progression]
+    initial_candidates = [generate_voicings(info) for info in infos]
     if not all(initial_candidates): # make sure all chords have voicing candidates
         return None
-    return _realize_helper(initial_candidates, len(progression), [])
+    result = _realize_helper(initial_candidates, len(progression), [])
+    return None if result is None else [rn.voicing for rn in result]
 
-def _realize_helper(initial_candidates: list[list[Voicing]], n: int, voicings: list[Voicing]) -> list[Voicing] | None:
+def _realize_helper(initial_candidates: list[list[VoicedRN]], n: int, voicings: list[VoicedRN]) -> list[VoicedRN] | None:
     i = len(voicings)
     if i == n:
         return voicings
