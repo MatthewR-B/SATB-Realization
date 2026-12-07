@@ -1,6 +1,6 @@
 from music21 import pitch, roman, key
 from dataclasses import dataclass
-from typing import Iterator, Iterable
+from typing import Iterator
 import copy
 import itertools
 
@@ -63,7 +63,7 @@ class RNInfo:
 
     @classmethod
     def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
-        required = _pitch_name_set(rn.pitches)
+        required = {p.name for p in rn.pitches}
         # allow omitting the 5th for root position major and minor triads, and seventh chords other than fully and half diminished
         omittable_seventh = rn.isSeventh() and not (rn.isDiminishedSeventh() or rn.isHalfDiminishedSeventh())
         if rn.inversion() == 0 and (rn.isMajorTriad() or rn.isMinorTriad() or omittable_seventh):
@@ -87,11 +87,8 @@ class RNInfo:
         return cls(rn, rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
     def complete_enough(self, upper_pitches: tuple[pitch.Pitch, ...]) -> bool:
-        present_names = _pitch_name_set((*upper_pitches, self.bass))
+        present_names = {p.name for p in (*upper_pitches, self.bass)}
         return all(p in present_names for p in self.required)
-
-def _pitch_name_set(pitches: Iterable[pitch.Pitch]) -> set[str]:
-    return {p.name for p in pitches}
 
 def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
     """Return True if the pitches have appropriate doubling, False otherwise."""
