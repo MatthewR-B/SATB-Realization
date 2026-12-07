@@ -32,17 +32,18 @@ def _voice_pairs(current: Voicing, after: Voicing):
     for high, low in itertools.combinations(range(4), 2):
         yield VOICES[high], VOICES[low], (c[high], c[low]), (a[high], a[low])
 
+_PARALLEL_VIOLATIONS = {"P5": ViolationType.PARALLEL_FIFTHS, "P8": ViolationType.PARALLEL_OCTAVES}
+
 def parallel_perfects(current: Voicing, after: Voicing) -> list[Violation]:
     """Check if two adjacent voicings violate parallel 5ths/12ths or parallel octaves/unison and return a list of Violations."""
     violations = []
     for high, low, (u1, l1), (u2, l2) in _voice_pairs(current, after):
-        if u1 == u2 or l1 == l2:
+        if u1 == u2 or l1 == l2: # do not raise a violation when either voice does not move
             continue
         i1 = interval.Interval(l1, u1).simpleName # P12 -> P5 and P8 -> P1
         i2 = interval.Interval(l2, u2).simpleName
-        for i_name, violation_type in zip(("P5","P8"), (ViolationType.PARALLEL_FIFTHS, ViolationType.PARALLEL_OCTAVES)):
-            if i1 == i_name and i2 == i_name:
-                violations.append(Violation(violation_type, (high, low), (current, after)))
+        if i1 == i2 and i1 in _PARALLEL_VIOLATIONS:
+            violations.append(Violation(_PARALLEL_VIOLATIONS[i1], (high, low), (current, after)))
     return violations
 
 def voice_overlap(current: Voicing, after: Voicing) -> list[Violation]:
