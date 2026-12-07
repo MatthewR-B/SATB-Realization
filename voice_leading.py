@@ -5,26 +5,14 @@ from voicing import VOICES, Voicing, VoicedRN
 from dataclasses import dataclass
 from typing import Callable
 
-class ViolationType(Enum):
-    PARALLEL_FIFTHS = "parallel 5ths"
-    PARALLEL_OCTAVES = "parallel octaves/unison"
-    UNEQUAL_FIFTHS = "unequal 5ths" # TODO
-    VOICE_OVERLAP = "voice overlap"
-    MELODIC_TRITONE = "melodic tritone"
-    MELODIC_AUGMENTED_SECOND = "melodic augmented second"
-    UNRESOLVED_CHORDAL_SEVENTH = "unresolved chordal 7th" # TODO
-    UNRESOLVED_LEADING_TONE = "unresolved leading tone in outer voice" # TODO
-    UNRESOLVED_FLAT_TWO = "unresolved flat scale degree 2 in neapolitan chord" # TODO
-    CADENTIAL_SIX_FOUR_VOICING = "cadential 64 voicing not correct" # TODO
-
 @dataclass(frozen=True)
 class Violation:
-    violation_type: ViolationType
+    message: str
     voices: tuple[str, ...]
     voicings: tuple[Voicing, ...]
 
     def __str__(self) -> str:
-        return f"{self.violation_type.value} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
+        return f"{self.message} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
 
 def _voice_pairs(v1: Voicing, v2: Voicing):
     """Yield (upper_name, lower_name, (u1, l1), (u2, l2)) for all 6 voice pairs."""
@@ -43,9 +31,9 @@ def parallel_perfects(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
         i2 = interval.Interval(l2, u2).simpleName
         if i1 == i2:
             if i1 == "P5":
-                violations.append(Violation(ViolationType.PARALLEL_FIFTHS, (high, low), (v1, v2)))
+                violations.append(Violation("parallel 5ths", (high, low), (v1, v2)))
             elif i1 == "P1":
-                violations.append(Violation(ViolationType.PARALLEL_OCTAVES, (high, low), (v1, v2)))
+                violations.append(Violation("parallel octaves", (high, low), (v1, v2)))
     return violations
 
 def voice_overlap(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
@@ -54,7 +42,7 @@ def voice_overlap(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     violations = []
     for high, low, (u1, l1), (u2, l2) in _voice_pairs(v1, v2):
         if u2 < l1 or l2 > u1:
-            violations.append(Violation(ViolationType.VOICE_OVERLAP, (high, low), (v1, v2)))
+            violations.append(Violation("voice overlap", (high, low), (v1, v2)))
     return violations
 
 def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
@@ -64,9 +52,9 @@ def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     for voice, p1, p2 in zip(VOICES, v1.upper(), v2.upper()):
         i = interval.Interval(p1, p2).simpleName
         if i == "A4" or i == "d5":
-            violations.append(Violation(ViolationType.MELODIC_TRITONE, (voice,), (v1, v2)))
+            violations.append(Violation("melodic tritone", (voice,), (v1, v2)))
         elif i == "A2":
-            violations.append(Violation(ViolationType.MELODIC_AUGMENTED_SECOND, (voice,), (v1, v2)))
+            violations.append(Violation("melodic augmented 2nd", (voice,), (v1, v2)))
     return violations
 
 def smooth_cost(rn1: VoicedRN, rn2: VoicedRN) -> float:
