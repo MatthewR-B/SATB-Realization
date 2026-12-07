@@ -111,16 +111,16 @@ def _doublings_valid(info: RNInfo, pitches: tuple[pitch.Pitch, ...]) -> bool:
 
     return True
 
-def generate_voicings(rn: roman.RomanNumeral) -> Iterator[Voicing]:
+def generate_voicings(rn: roman.RomanNumeral) -> list[Voicing]:
     info = RNInfo.from_rn(rn)
     bass_options = _bass_range.adjust_octave(info.bass) # bass is fixed
     upper_ranges = (_soprano_range, _alto_range, _tenor_range)
 
+    voicings: list[Voicing] = []
     for upper_pitches in itertools.product(info.pitches, repeat=3): # upper voices are flexible
         if not info.complete_enough(upper_pitches) or not _doublings_valid(info, upper_pitches):
             continue
         upper_options = (r.adjust_octave(p) for r, p in zip(upper_ranges, upper_pitches))
         candidates = (Voicing(*args) for args in itertools.product(*upper_options, bass_options)) 
-        for v in candidates:
-            if v.is_ordered():
-                yield v
+        voicings.extend(v for v in candidates if v.is_ordered())
+    return voicings
