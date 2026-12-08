@@ -71,8 +71,7 @@ def _need_lt_resolution(info1: RNInfo, info2: RNInfo) -> bool:
 @cache
 def _need_seventh_resolution(info1: RNInfo, info2: RNInfo) -> bool:
     """Return True if moving from info1 to info2 requires the chordal 7th to resolve down by step, False otherwise."""
-    return (info1.is_seventh and not info1.is_aug6 and info1.root_name != info2.root_name
-            and info1.seventh_res_step in info2.steps)
+    return (info1.is_seventh and not info1.is_aug6 and info1.root_name != info2.root_name and info1.seventh_res_step in info2.steps)
 
 def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     """Check for resolution of tendency tones, including leading tones, chordal 7ths, b2 in neapolitan chords, and #4 and b6 in +6 chords."""
@@ -105,11 +104,7 @@ def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
 def cadential_voicing(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     v1, v2 = rn1.voicing, rn2.voicing
     info1, info2 = rn1.info, rn2.info
-    rn = info1.rn
-    k = info1.local_key
-    tonic = k.tonic.name # type: ignore
-    dominant = k.pitchFromDegree(5).name # type: ignore
-    lt = k.getLeadingTone().name # type: ignore
+
     
     violations = []
     return violations
