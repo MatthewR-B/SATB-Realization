@@ -104,9 +104,18 @@ def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
 def cadential_voicing(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     v1, v2 = rn1.voicing, rn2.voicing
     info1, info2 = rn1.info, rn2.info
-
-    
     violations = []
+    if info1.is_cadential and info2.root_name == info2.dominant_name and (info2.is_major_triad or info2.is_dominant_seven):
+        scale = info2.key_pitch_names
+        for voice, p1, p2 in zip(VOICES, v1.upper(), v2.upper()):
+            if info2.is_major_triad and p1.name == scale[4] and p2.name != scale[4]:
+                violations.append(Violation("incorrect cadential 6/4 voicing: 8-8", (voice,), (v1, v2)))
+            elif info2.is_dominant_seven and p1.name == scale[4] and p2.name != scale[3]:
+                violations.append(Violation("incorrect cadential 6/4 voicing: 8-7", (voice,), (v1, v2)))
+            elif p1.name == scale[2] and p2.name != scale[1]:
+                violations.append(Violation("incorrect cadential 6/4 voicing: 6-5", (voice,), (v1, v2)))
+            elif p1.name == scale[0] and p2.name != info2.lt_name:
+                violations.append(Violation("incorrect cadential 6/4 voicing: 4-3", (voice,), (v1, v2)))
     return violations
 
 def doubling_cost(rn: VoicedRN) -> float:
@@ -158,7 +167,7 @@ def extra_cost(rn: VoicedRN) -> float:
     return cost
 
 type Rule = Callable[[VoicedRN, VoicedRN], list[Violation]]
-RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance, tendency_tone_resolution]
+RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance, tendency_tone_resolution, cadential_voicing]
 
 def check_rules(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     return [viol for rule in RULES for viol in rule(rn1, rn2)]
