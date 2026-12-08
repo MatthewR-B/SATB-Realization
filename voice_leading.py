@@ -1,6 +1,6 @@
 import itertools
 from functools import cache
-from music21 import interval
+from music21 import interval, pitch
 from voicing import VOICES, Voicing, VoicedRN, RNInfo
 from dataclasses import dataclass
 from typing import Callable
@@ -13,6 +13,19 @@ class Violation:
 
     def __str__(self) -> str:
         return f"{self.message} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
+
+@dataclass(frozen=True)
+class IntervalInfo:
+    simple_name: str
+    directed: int
+
+@cache
+def _interval_cache(p1_name: str, p2_name: str) -> IntervalInfo:
+    i = interval.Interval(pitch.Pitch(p1_name), pitch.Pitch(p2_name))
+    return IntervalInfo(i.simpleName, i.generic.directed)
+
+def interval_info(p1: pitch.Pitch, p2: pitch.Pitch) -> IntervalInfo:
+    return _interval_cache(p1.nameWithOctave, p2.nameWithOctave)
 
 def _voice_pairs(v1: Voicing, v2: Voicing):
     """Yield (upper_name, lower_name, (u1, l1), (u2, l2)) for all 6 voice pairs."""
@@ -27,8 +40,8 @@ def parallel_perfects(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     for high, low, (u1, l1), (u2, l2) in _voice_pairs(v1, v2):
         if u1 == u2 or l1 == l2:
             continue
-        i1 = interval.Interval(l1, u1).simpleName # P12 -> P5 and P8 -> P1
-        i2 = interval.Interval(l2, u2).simpleName
+        i1 = interval_info(l1, u1).simple_name # P12 -> P5 and P8 -> P1
+        i2 = interval_info(l2, u2).simple_name
         if i1 == i2:
             if i1 == "P5":
                 violations.append(Violation("parallel 5ths", (high, low), (v1, v2)))
@@ -50,7 +63,7 @@ def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     v1, v2 = rn1.voicing, rn2.voicing
     violations = []
     for voice, p1, p2 in zip(VOICES, v1.upper(), v2.upper()):
-        i = interval.Interval(p1, p2).simpleName
+        i = interval_info(p1, p2).simple_name
         if i == "A4" or i == "d5":
             violations.append(Violation("melodic tritone", (voice,), (v1, v2)))
         elif i == "A2":
@@ -88,7 +101,7 @@ def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
             if p1.name == info1.lt_name and not (p2.name == info1.tonic_name and p2 > p1):
                 violations.append(Violation("leading tone not resolved up", (voice,), (v1, v2)))
         if seventh_resolution and p1.name == info1.seventh_name:
-            if interval.Interval(p1, p2).generic.directed != -2:
+            if interval_info(p1, p2).directed != -2:
                 violations.append(Violation("chordal 7th not resolved down", (voice,), (v1, v2)))
         if info1.is_neapolitan:
             if p1.name == info1.root_name and not (p2.name in (info1.lt_name, info1.tonic_name) and p2 < p1):
@@ -146,13 +159,13 @@ def smooth_cost(rn1: VoicedRN, rn2: VoicedRN) -> float:
     v1, v2 = rn1.voicing, rn2.voicing
     cost = 0.0
     for p1, p2 in zip(v1.upper(), v2.upper()):
-        i = interval.Interval(p1, p2)
-        diatonic = i.generic.undirected
-        if diatonic == 1 and i.semitones != 0: # 1.0 for augmented/diminished unison
+        i = interval_info(p1, p2)
+        diatonic = abs(i.directed)
+        if diatonic == 1 and i.simple_name != "P1": # 1.0 for augmented/diminished unison
             cost += 1.0
         else:
             cost += float((diatonic - 1)**2) # 1.0 for step, 4.0 for third, 9.0 for fourth etc. 
-    cost += max(0.0, interval.Interval(v1.bass, v2.bass).generic.undirected - 5.0)
+    cost += max(0.0, abs(interval_info(v1.bass, v2.bass).directed) - 5.0)
     return cost
 
 def extra_cost(rn: VoicedRN) -> float:
