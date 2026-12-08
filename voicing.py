@@ -75,12 +75,14 @@ class RNInfo:
     is_minor_triad: bool
     is_diminished_triad: bool
     is_seventh: bool
+    is_dominant_seven: bool
     is_aug6: bool
     is_neapolitan: bool
     is_cadential: bool
-    
+
     # facts about the key (secondary key for applied chords)
     local_key: key.Key
+    key_pitch_names: tuple[str, ...]
     tonic_name: str
     dominant_name: str
     lt_name: str
@@ -131,10 +133,12 @@ class RNInfo:
             is_minor_triad=rn.isMinorTriad(),
             is_diminished_triad=rn.isDiminishedTriad(),
             is_seventh=rn.isSeventh(),
+            is_dominant_seven=rn.isDominantSeventh(),
             is_aug6=rn.isAugmentedSixth(),
             is_neapolitan=rn.isNeapolitan(),
             is_cadential=rn.figure.startswith("Cad"),
             local_key=rn_key,
+            key_pitch_names=tuple(p.name for p in rn_key.pitches[:7]),
             tonic_name=rn_key.tonic.name,
             dominant_name=rn_key.pitchFromDegree(5).name, # type: ignore
             lt_name=lt.name,
