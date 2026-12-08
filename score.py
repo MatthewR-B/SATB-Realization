@@ -1,6 +1,6 @@
-from music21 import stream, meter, note, clef, layout, key, duration, metadata
+from music21 import stream, meter, note, clef, layout, key, metadata
 from voicing import Voicing
-import itertools
+from typing import Iterable
 import copy
 
 def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tuple[stream.Voice, ...]:
@@ -12,15 +12,16 @@ def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tupl
         staff.append(new_measure)
     return voices
 
-def to_score(voicings: list[Voicing], ts: str, ks: str, r: tuple[float, ...]) -> stream.Score:
+def to_score(voicings: list[Voicing], ts: str, ks: str, r: Iterable[float]) -> stream.Score:
     if not voicings:
         raise ValueError("No voicings provided")
     time_signature = meter.TimeSignature(ts)
     key_signature = key.Key(ks)
     bar_length = time_signature.barDuration.quarterLength
-    if abs(sum(r) - bar_length) > 1e-8:
-        raise ValueError("Rhythm pattern must sum to a whole bar.")
-    rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
+    # if abs(sum(r) - bar_length) > 1e-8:
+    #     raise ValueError("Rhythm pattern must sum to a whole bar.")
+    # rhythm = itertools.cycle((duration.Duration(quarterLength=q) for q in r))
+    rhythm = r
 
     upper = stream.Part()
     lower = stream.Part()
@@ -33,7 +34,7 @@ def to_score(voicings: list[Voicing], ts: str, ks: str, r: tuple[float, ...]) ->
             measure_n += 1
 
         for i, p in enumerate(voicing):
-            n = note.Note(pitch = copy.deepcopy(p), duration = copy.deepcopy(d))
+            n = note.Note(pitch = copy.deepcopy(p), quarterLength = d)
             if i % 2 == 0:
                 n.stemDirection = "up"
             else:
