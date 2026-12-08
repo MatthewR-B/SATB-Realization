@@ -56,12 +56,37 @@ _bass_range = VocalRange("E2","C4")
 @dataclass(frozen=True)
 class RNInfo:
     rn: roman.RomanNumeral
-    root: pitch.Pitch
-    bass: pitch.Pitch
-    local_key: key.Key
-    pitches: tuple[pitch.Pitch, ...]
     required: frozenset[str]
     no_double: frozenset[str]
+
+    # chord facts calculated once so voice-leading checks don't recalculate for every voicing pair
+    root: pitch.Pitch
+    bass: pitch.Pitch
+    pitches: tuple[pitch.Pitch, ...]
+    pitch_names: frozenset[str] # frozenset so RNInfo can be frozen and hashable by cache functions
+    steps: frozenset[str]
+    root_name: str
+    third_name: str | None
+    fifth_name: str | None
+    seventh_name: str | None
+    inversion: int
+    scale_degree: int
+    is_major_triad: bool
+    is_minor_triad: bool
+    is_diminished_triad: bool
+    is_seventh: bool
+    is_aug6: bool
+    is_neapolitan: bool
+    is_cadential: bool
+    
+    # facts about the key (secondary key for applied chords)
+    local_key: key.Key
+    tonic_name: str
+    dominant_name: str
+    lt_name: str
+    sharp4_name: str
+    flat6_name: str
+    seventh_res_step: str
 
     @classmethod
     def from_rn(cls, rn: roman.RomanNumeral) -> "RNInfo":
@@ -86,7 +111,37 @@ class RNInfo:
         if rn.seventh is not None:
             no_double.add(rn.seventh.name)
 
-        return cls(rn, rn.root(), rn.bass(), rn_key, tuple(rn.pitches), frozenset(required), frozenset(no_double))
+        root = rn.root()
+        return cls(
+            rn=rn,
+            required=frozenset(required),
+            no_double=frozenset(no_double),
+            root=root,
+            bass=rn.bass(),
+            pitches=tuple(rn.pitches),
+            pitch_names=frozenset(p.name for p in rn.pitches),
+            steps=frozenset(p.step for p in rn.pitches),
+            root_name=root.name,
+            third_name=rn.third.name if rn.third is not None else None,
+            fifth_name=rn.fifth.name if rn.fifth is not None else None,
+            seventh_name=rn.seventh.name if rn.seventh is not None else None,
+            inversion=rn.inversion(),
+            scale_degree=rn.scaleDegree,
+            is_major_triad=rn.isMajorTriad(),
+            is_minor_triad=rn.isMinorTriad(),
+            is_diminished_triad=rn.isDiminishedTriad(),
+            is_seventh=rn.isSeventh(),
+            is_aug6=rn.isAugmentedSixth(),
+            is_neapolitan=rn.isNeapolitan(),
+            is_cadential=rn.figure.startswith("Cad"),
+            local_key=rn_key,
+            tonic_name=rn_key.tonic.name,
+            dominant_name=rn_key.pitchFromDegree(5).name, # type: ignore
+            lt_name=lt.name,
+            sharp4_name=rn_key.tonic.transpose("A4").name,
+            flat6_name=rn_key.tonic.transpose("m6").name,
+            seventh_res_step=root.transpose("M6").step,
+        )
 
 def _any_others_doubled(pitch_names: list[str], doubled_pitch: pitch.Pitch) -> bool:
     return any(pitch_names.count(p) > 1 for p in set(pitch_names) if p != doubled_pitch.name)

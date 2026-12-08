@@ -1,6 +1,7 @@
 import itertools
-from music21 import interval, roman
-from voicing import VOICES, Voicing, VoicedRN
+from functools import cache
+from music21 import interval
+from voicing import VOICES, Voicing, VoicedRN, RNInfo
 from dataclasses import dataclass
 from typing import Callable
 
@@ -56,52 +57,47 @@ def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
             violations.append(Violation("melodic augmented 2nd", (voice,), (v1, v2)))
     return violations
 
-def _need_lt_resolution(rn1: VoicedRN, rn2: VoicedRN) -> bool:
-    """Return True if the roman numeral requires the leading tone to resolve up, False otherwise."""
-    curr, next = rn1.info.rn, rn2.info.rn
-    info = rn1.info
-    k = info.local_key
-    lt = k.getLeadingTone().name # type: ignore
-    tonic = k.tonic.name # type: ignore
-    if lt not in {p.name for p in curr.pitches}:
+@cache
+def _need_lt_resolution(info1: RNInfo, info2: RNInfo) -> bool:
+    """Return True if moving from info1 to info2 requires the leading tone to resolve up, False otherwise."""
+    if info1.lt_name not in info1.pitch_names:
         return False
-    if tonic not in {p.name for p in next.pitches}:
+    if info1.tonic_name not in info2.pitch_names:
         return False
-    if curr.figure.startswith('Cad') or curr.scaleDegree not in (5, 7) or curr.isAugmentedSixth():
+    if info1.is_cadential or info1.scale_degree not in (5, 7) or info1.is_aug6:
         return False
     return True
+
+@cache
+def _need_seventh_resolution(info1: RNInfo, info2: RNInfo) -> bool:
+    """Return True if moving from info1 to info2 requires the chordal 7th to resolve down by step, False otherwise."""
+    return (info1.is_seventh and not info1.is_aug6 and info1.root_name != info2.root_name
+            and info1.seventh_res_step in info2.steps)
 
 def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     """Check for resolution of tendency tones, including leading tones, chordal 7ths, b2 in neapolitan chords, and #4 and b6 in +6 chords."""
     v1, v2 = rn1.voicing, rn2.voicing
     info1, info2 = rn1.info, rn2.info
-    rn = info1.rn
-    k = info1.local_key
-    tonic = k.tonic.name # type: ignore
-    dominant = k.pitchFromDegree(5).name # type: ignore
-    lt = k.getLeadingTone().name # type: ignore
-    lt_resolution = _need_lt_resolution(rn1, rn2)
-    seventh_res_letter = info1.root.transpose("M6").step
-    rn2_letters = {p.step for p in info2.rn.pitches}
-    
+    lt_resolution = _need_lt_resolution(info1, info2)
+    seventh_resolution = _need_seventh_resolution(info1, info2)
+
     violations = []
     for voice, p1, p2 in zip(VOICES, v1, v2):
         if p1 == p2:
             continue
-        i = interval.Interval(p1, p2)
         if voice in ("soprano", "bass") and lt_resolution:
-            if p1.name == lt and not (p2.name == tonic and p2 > p1):
+            if p1.name == info1.lt_name and not (p2.name == info1.tonic_name and p2 > p1):
                 violations.append(Violation("leading tone not resolved up", (voice,), (v1, v2)))
-        if rn.isSeventh() and not rn.isAugmentedSixth() and info1.root.name != info2.root.name and seventh_res_letter in rn2_letters:
-            if p1.name == rn.seventh.name and i.generic.directed != -2: # type: ignore
+        if seventh_resolution and p1.name == info1.seventh_name:
+            if interval.Interval(p1, p2).generic.directed != -2:
                 violations.append(Violation("chordal 7th not resolved down", (voice,), (v1, v2)))
-        if rn.isNeapolitan():
-            if p1.name == info1.root.name and not(p2.name in (lt, tonic) and p2 < p1):
+        if info1.is_neapolitan:
+            if p1.name == info1.root_name and not (p2.name in (info1.lt_name, info1.tonic_name) and p2 < p1):
                 violations.append(Violation("b2 not resolved down to leading tone in bII6", (voice,), (v1, v2)))
-        if rn.isAugmentedSixth():
-            if p1.name == k.tonic.transpose("A4").name and not(p2.name == dominant and p2 > p1): # type: ignore
+        if info1.is_aug6:
+            if p1.name == info1.sharp4_name and not (p2.name == info1.dominant_name and p2 > p1):
                 violations.append(Violation("#4 not resolved up to 5 in augmented 6 chord", (voice,), (v1, v2)))
-            elif p1.name == k.tonic.transpose("m6").name and not (p2.name == dominant and p2 < p1): # type: ignore
+            elif p1.name == info1.flat6_name and not (p2.name == info1.dominant_name and p2 < p1):
                 violations.append(Violation("b6 not resolved down to 5 in augmented 6 chord", (voice,), (v1, v2)))
 
     return violations
@@ -120,7 +116,7 @@ def cadential_voicing(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
 
 def doubling_cost(rn: VoicedRN) -> float:
     cost = 0.0
-    numer = rn.info.rn
+    info = rn.info
     voicing = rn.voicing
     pitches = [p.name for p in voicing]
     doubled = {p for p in pitches if pitches.count(p) > 1}
@@ -131,14 +127,14 @@ def doubling_cost(rn: VoicedRN) -> float:
     doubled_name = doubled.pop()
 
     # in root position major and minor triads, prefer to double the root, then the fifth, then the third
-    if (numer.isMajorTriad() or numer.isMinorTriad()) and numer.inversion() == 0:
-        if doubled_name == numer.third.name: # type: ignore
+    if (info.is_major_triad or info.is_minor_triad) and info.inversion == 0:
+        if doubled_name == info.third_name:
             cost += 5.5
-        elif doubled_name == numer.fifth.name: # type: ignore
+        elif doubled_name == info.fifth_name:
             cost += 1.5
     # in first inversion diminished triads, prefer to double the third
-    elif numer.isDiminishedTriad() and numer.inversion() == 1:
-        if doubled_name != numer.third.name: # type: ignore
+    elif info.is_diminished_triad and info.inversion == 1:
+        if doubled_name != info.third_name:
             cost += 2.5
     return cost
 
@@ -162,7 +158,7 @@ def extra_cost(rn: VoicedRN) -> float:
         cost += 0.5
 
     # prefer complete chords
-    if {p.name for p in rn.voicing} < {p.name for p in rn.info.rn.pitches}:
+    if {p.name for p in rn.voicing} < rn.info.pitch_names:
         cost += 2.5
     return cost
 
