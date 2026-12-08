@@ -58,6 +58,7 @@ class RNInfo:
     rn: roman.RomanNumeral
     root: pitch.Pitch
     bass: pitch.Pitch
+    local_key: key.Key
     pitches: tuple[pitch.Pitch, ...]
     required: frozenset[str]
     no_double: frozenset[str]
@@ -85,7 +86,7 @@ class RNInfo:
         if rn.seventh is not None:
             no_double.add(rn.seventh.name)
 
-        return cls(rn, rn.root(), rn.bass(), tuple(rn.pitches), frozenset(required), frozenset(no_double))
+        return cls(rn, rn.root(), rn.bass(), rn_key, tuple(rn.pitches), frozenset(required), frozenset(no_double))
 
 def _any_others_doubled(pitch_names: list[str], doubled_pitch: pitch.Pitch) -> bool:
     return any(pitch_names.count(p) > 1 for p in set(pitch_names) if p != doubled_pitch.name)

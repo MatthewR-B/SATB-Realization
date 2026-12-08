@@ -1,5 +1,5 @@
 import itertools
-from music21 import interval
+from music21 import interval, roman
 from voicing import VOICES, Voicing, VoicedRN
 from dataclasses import dataclass
 from typing import Callable
@@ -56,6 +56,54 @@ def melodic_dissonance(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
             violations.append(Violation("melodic augmented 2nd", (voice,), (v1, v2)))
     return violations
 
+def _need_lt_resolution(rn1: VoicedRN, rn2: VoicedRN) -> bool:
+    """Return True if the roman numeral requires the leading tone to resolve up, False otherwise."""
+    curr, next = rn1.info.rn, rn2.info.rn
+    info = rn1.info
+    k = info.local_key
+    lt = k.getLeadingTone().name # type: ignore
+    tonic = k.tonic.name # type: ignore
+    if lt not in {p.name for p in curr.pitches}:
+        return False
+    if tonic not in {p.name for p in next.pitches}:
+        return False
+    if curr.figure.startswith('Cad') or curr.scaleDegree not in (5, 7) or curr.isAugmentedSixth():
+        return False
+    return True
+
+def tendency_tone_resolution(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
+    """Check for resolution of tendency tones, including leading tones, chordal 7ths, b2 in neapolitan chords, and #4 and b6 in +6 chords."""
+    v1, v2 = rn1.voicing, rn2.voicing
+    info1, info2 = rn1.info, rn2.info
+    rn = info1.rn
+    k = info1.local_key
+    tonic = k.tonic.name # type: ignore
+    dominant = k.pitchFromDegree(5).name # type: ignore
+    lt = k.getLeadingTone().name # type: ignore
+    lt_resolution = _need_lt_resolution(rn1, rn2)
+    
+    violations = []
+    for voice, p1, p2 in zip(VOICES, v1, v2):
+        if p1 == p2:
+            continue
+        i = interval.Interval(p1, p2)
+        if voice in ("soprano", "bass") and lt_resolution:
+            if p1.name == lt and not (p2.name == tonic and p2 > p1):
+                violations.append(Violation("leading tone not resolved up", (voice,), (v1, v2)))
+        if rn.isSeventh() and not rn.isAugmentedSixth() and info1.root.name != info2.root.name:
+            if p1.name == rn.seventh.name and i.generic.directed != -2: # type: ignore
+                violations.append(Violation("chordal 7th not resolved down", (voice,), (v1, v2)))
+        if rn.isNeapolitan():
+            if p1.name == info1.root.name and not(p2.name in (lt, tonic) and p2 < p1):
+                violations.append(Violation("b2 not resolved down to leading tone in bII6", (voice,), (v1, v2)))
+        if rn.isAugmentedSixth():
+            if p1.name == k.tonic.transpose("A4").name and not(p2.name == dominant and p2 > p1): # type: ignore
+                violations.append(Violation("#4 not resolved up to 5 in augmented 6 chord", (voice,), (v1, v2)))
+            elif p1.name == k.tonic.transpose("m6").name and not (p2.name == dominant and p2 < p1): # type: ignore
+                violations.append(Violation("b6 not resolved down to 5 in augmented 6 chord", (voice,), (v1, v2)))
+
+    return violations
+
 def doubling_cost(rn: VoicedRN) -> float:
     cost = 0.0
     numer = rn.info.rn
@@ -105,7 +153,7 @@ def extra_cost(rn: VoicedRN) -> float:
     return cost
 
 type Rule = Callable[[VoicedRN, VoicedRN], list[Violation]]
-RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance]
+RULES: list[Rule] = [parallel_perfects, voice_overlap, melodic_dissonance, tendency_tone_resolution]
 
 def check_rules(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     return [viol for rule in RULES for viol in rule(rn1, rn2)]
