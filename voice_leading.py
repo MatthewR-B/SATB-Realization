@@ -121,13 +121,14 @@ def cadential_voicing(rn1: VoicedRN, rn2: VoicedRN) -> list[Violation]:
     if info1.is_cadential and info2.root_name == info2.dominant_name and (info2.is_major_triad or info2.is_dominant_seven):
         scale = info2.key_pitch_names
         for voice, p1, p2 in zip(VOICES, v1.upper(), v2.upper()):
-            if info2.is_major_triad and p1.name == scale[4] and p2.name != scale[4]:
+            is_step_down = interval_info(p1,p2).directed == -2
+            if info2.is_major_triad and p1.name == scale[4] and p1 != p2:
                 violations.append(Violation("incorrect cadential 6/4 voicing: 8-8", (voice,), (v1, v2)))
-            elif info2.is_dominant_seven and p1.name == scale[4] and p2.name != scale[3]:
+            elif info2.is_dominant_seven and p1.name == scale[4] and not(p2.name == scale[3] and is_step_down):
                 violations.append(Violation("incorrect cadential 6/4 voicing: 8-7", (voice,), (v1, v2)))
-            elif p1.name == scale[2] and p2.name != scale[1]:
+            elif p1.name == scale[2] and not (p2.name == scale[1] and is_step_down):
                 violations.append(Violation("incorrect cadential 6/4 voicing: 6-5", (voice,), (v1, v2)))
-            elif p1.name == scale[0] and p2.name != info2.lt_name:
+            elif p1.name == scale[0] and not (p2.name == info2.lt_name and is_step_down):
                 violations.append(Violation("incorrect cadential 6/4 voicing: 4-3", (voice,), (v1, v2)))
     return violations
 
