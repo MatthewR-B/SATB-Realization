@@ -1,6 +1,7 @@
 from music21 import stream, meter, note, clef, layout, key, metadata
 from voicing import Voicing
 from typing import Iterable
+from voicing import VoicedRN
 import copy
 
 def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tuple[stream.Voice, ...]:
@@ -12,8 +13,8 @@ def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tupl
         staff.append(new_measure)
     return voices
 
-def to_score(voicings: list[Voicing], ts: str, ks: str, r: Iterable[float]) -> stream.Score:
-    if not voicings:
+def to_score(voiced_rns: list[VoicedRN], ts: str, ks: str, r: Iterable[float]) -> stream.Score:
+    if not voiced_rns:
         raise ValueError("No voicings provided")
     time_signature = meter.TimeSignature(ts)
     key_signature = key.Key(ks)
@@ -28,17 +29,19 @@ def to_score(voicings: list[Voicing], ts: str, ks: str, r: Iterable[float]) -> s
 
     measure_n = 1
     voices: tuple[stream.Voice, ...] = ()
-    for voicing, d in zip(voicings, rhythm):
+    for v_rn, ql in zip(voiced_rns, rhythm):
         if not voices or voices[0].highestTime >= bar_length - 1e-8:
             voices = _add_measure(measure_n, upper, lower)
             measure_n += 1
 
-        for i, p in enumerate(voicing):
-            n = note.Note(pitch = copy.deepcopy(p), quarterLength = d)
+        for i, p in enumerate(v_rn.voicing):
+            n = note.Note(pitch = copy.deepcopy(p), quarterLength = ql)
             if i % 2 == 0:
                 n.stemDirection = "up"
             else:
                 n.stemDirection = "down"
+            if i == 3:
+                n.lyric = v_rn.info.rn.figure
             voices[i].append(n)
 
     rest_padding = bar_length - voices[0].highestTime # type: ignore

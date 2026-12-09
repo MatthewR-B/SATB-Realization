@@ -2,14 +2,14 @@ from music21 import key, roman
 from voicing import Voicing, RNInfo, VoicedRN, generate_voicings
 from voice_leading import check_rules, total_cost
 
-def realize(progression: list[str], key_str: str) -> list[Voicing] | None:
+def realize(progression: list[str], key_str: str) -> list[VoicedRN] | None:
     k = key.Key(key_str)
     infos = [RNInfo.from_rn(roman.RomanNumeral(rn_str, k)) for rn_str in progression]
     initial_candidates = [generate_voicings(info) for info in infos]
     if not all(initial_candidates): # make sure all chords have voicing candidates
         return None
     best_voicing, _ = _realize_helper(initial_candidates, [], 0.0, (None, float("inf")))
-    return None if best_voicing is None else [rn.voicing for rn in best_voicing]
+    return None if best_voicing is None else best_voicing
 
 # store a complete realization and its cost
 type VoicingsCostPair = tuple[list[VoicedRN] | None, float]
