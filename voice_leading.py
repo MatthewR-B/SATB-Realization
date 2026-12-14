@@ -12,7 +12,7 @@ class Violation:
     voicings: tuple[Voicing, ...]
 
     def __str__(self) -> str:
-        return f"{self.message} between {' and '.join(self.voices)} {'/'.join(map(str, self.voicings))}"
+        return f"{self.message} | {' and '.join(self.voices)} | {' / '.join(map(str, self.voicings))}"
 
 @dataclass(frozen=True)
 class IntervalInfo:
