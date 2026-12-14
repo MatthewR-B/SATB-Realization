@@ -27,7 +27,7 @@ class Voicing:
         return iter((self.soprano, self.alto, self.tenor, self.bass))
 
     def __str__(self) -> str:
-        return f'Voicing({", ".join(f"{v}={p.nameWithOctave}" for v, p in zip(VOICES, self))})'
+        return ", ".join(f"{v}={p.nameWithOctave}" for v, p in zip(VOICES, self))
 
 @dataclass(frozen=True)
 class VoicedRN:
