@@ -1,5 +1,5 @@
 from music21 import key, roman
-from voicing import Voicing, RNInfo, VoicedRN, generate_voicings
+from voicing import RNInfo, VoicedRN, generate_voicings
 from voice_leading import check_rules, total_cost
 
 def realize(progression: list[str], key_str: str) -> list[VoicedRN] | None:
