@@ -9,7 +9,7 @@ def realize(progression: list[str], key_str: str) -> list[VoicedRN] | None:
     if not all(initial_candidates): # make sure all chords have voicing candidates
         return None
     best_voicing, _ = _realize_helper(initial_candidates, [], 0.0, (None, float("inf")))
-    return None if best_voicing is None else best_voicing
+    return best_voicing
 
 # store a complete realization and its cost
 type VoicingsCostPair = tuple[list[VoicedRN] | None, float]
