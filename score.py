@@ -1,5 +1,4 @@
 from music21 import stream, meter, note, clef, layout, key, metadata
-from voicing import Voicing
 from typing import Iterable
 from voicing import VoicedRN
 import copy
@@ -12,6 +11,23 @@ def _add_measure(measure_n: int, upper: stream.Part, lower: stream.Part) -> tupl
             new_measure.insert(0,v) 
         staff.append(new_measure)
     return voices
+
+def _make_accidentals(staff: stream.Part, ks: key.KeySignature) -> None:
+    """Set accidental display for a staff whose measures contain Voices, fixing music21's extra courtesy accidentals"""
+    altered = ks.alteredPitches
+    past_measure: list = []
+    for m in staff.getElementsByClass(stream.Measure):
+        notes = list(m.recurse().getElementsByClass(note.Note))
+        offsets = sorted({n.getOffsetInHierarchy(m) for n in notes})
+        past: list = []
+        for off in offsets:
+            simultaneous = [n for n in notes if n.getOffsetInHierarchy(m) == off]
+            for n in simultaneous:
+                n.pitch.updateAccidentalDisplay(
+                    pitchPast=past, pitchPastMeasure=past_measure, alteredPitches=altered
+                )
+            past.extend(n.pitch for n in simultaneous)
+        past_measure = past
 
 def to_score(voiced_rns: list[VoicedRN], ts: str, ks: str, r: Iterable[float]) -> stream.Score:
     if not voiced_rns:
@@ -36,6 +52,8 @@ def to_score(voiced_rns: list[VoicedRN], ts: str, ks: str, r: Iterable[float]) -
 
         for i, p in enumerate(v_rn.voicing):
             n = note.Note(pitch = copy.deepcopy(p), quarterLength = ql)
+            if n.pitch.accidental is not None and n.pitch.accidental.alter == 0:
+                n.pitch.accidental = None
             if i % 2 == 0:
                 n.stemDirection = "up"
             else:
@@ -57,7 +75,7 @@ def to_score(voiced_rns: list[VoicedRN], ts: str, ks: str, r: Iterable[float]) -
             for voice in last.getElementsByClass(stream.Voice):
                 voice.append(note.Rest(length=rest_padding))
         last.rightBarline = "final"
-        staff.makeAccidentals(inPlace=True)
+        _make_accidentals(staff, key_signature)
 
     display_score = stream.Score()
     display_score.insert(0, upper)
