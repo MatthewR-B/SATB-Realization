@@ -34,6 +34,16 @@ class VoicedRN:
     voicing: Voicing
     info: RNInfo
 
+    @classmethod
+    def from_names(cls, key_str: str, figure: str, names: list[str]):
+        if len(names) != 4:
+            raise ValueError("Need 4 pitch names")
+        voices = (pitch.Pitch(n) for n in names)
+        v = Voicing(*voices)
+        rn = roman.RomanNumeral(figure, key_str)
+        info = RNInfo.from_rn(rn)
+        return cls(v, info)
+
 class VocalRange:
     def __init__(self, low: str, high: str):
         self.low = pitch.Pitch(low)
